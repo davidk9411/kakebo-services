@@ -1,6 +1,27 @@
-# Local dependencies only: PostgreSQL and LocalStack (S3 + SQS).
-# The three Spring apps run from your IDE or `mvn spring-boot:run` (see README).
-# Writing Dockerfiles and running the apps in containers is left as a learning step.
+# Runs everything locally in Docker. No AWS account is used:
+# LocalStack emulates S3 and SQS inside a container on your machine.
+#
+#   cp .env.example .env      # then set APP_PASSWORD in .env
+#   docker compose up --build
+#   open http://localhost:8080  (user: david)
+
+x-aws-local: &aws-local
+  AWS_REGION: us-east-1
+  AWS_ENDPOINT_URL: http://localstack:4566
+  AWS_ACCESS_KEY_ID: test          # dummy values; LocalStack ignores them
+  AWS_SECRET_ACCESS_KEY: test
+  PAYSTUB_BUCKET: paystub-uploads
+  PAYSTUB_QUEUE_URL: http://localstack:4566/000000000000/paystub-parse-jobs
+  DB_URL: jdbc:postgresql://postgres:5432/paystub
+  DB_USERNAME: paystub
+  DB_PASSWORD: paystub
+
+x-java-health: &java-health
+  interval: 5s
+  timeout: 3s
+  retries: 30
+  start_period: 10s
+
 services:
   postgres:
     image: postgres:17
@@ -26,6 +47,59 @@ services:
       - "4566:4566"
     volumes:
       - ./local/localstack/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh:ro
+    healthcheck:
+      # healthy only after init-aws.sh has created the bucket and queues
+      test: ["CMD-SHELL", "awslocal sqs get-queue-url --queue-name paystub-parse-jobs >/dev/null 2>&1"]
+      interval: 5s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      args:
+        MODULE: api
+    image: paystub-api:local
+    environment:
+      <<: *aws-local
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8081 && printf \"GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q UP <&3'"]
+      <<: *java-health
+
+  worker:
+    build:
+      context: .
+      args:
+        MODULE: worker
+    image: paystub-worker:local
+    environment:
+      <<: *aws-local
+      DELETE_ORIGINAL_AFTER_PARSE: "true"
+    depends_on:
+      api:
+        condition: service_healthy   # the API runs the Flyway migrations first
+
+  web:
+    build:
+      context: .
+      args:
+        MODULE: web
+    image: paystub-web:local
+    environment:
+      API_BASE_URL: http://api:8081
+      APP_USERNAME: ${APP_USERNAME:-david}
+      APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD in .env (cp .env.example .env)}
+    ports:
+      - "8080:8080"
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   pgdata:
