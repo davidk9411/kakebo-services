@@ -1,0 +1,10 @@
+target/
+*.iml
+.idea/
+.vscode/
+.DS_Store
+.env
+# Never commit real paystubs
+*.pdf
+!**/src/test/resources/**/*.pdf
+samples/

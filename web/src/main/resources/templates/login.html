@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>로그인 · Paystub Analyzer</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="narrow">
+    <h1>Paystub Analyzer</h1>
+    <p class="notice" th:if="${param.error}">아이디 또는 비밀번호가 맞지 않습니다.</p>
+    <p class="notice" th:if="${param.logout}">로그아웃되었습니다.</p>
+    <form method="post" th:action="@{/login}" class="card">
+        <label>아이디 <input type="text" name="username" autocomplete="username" required autofocus></label>
+        <label>비밀번호 <input type="password" name="password" autocomplete="current-password" required></label>
+        <button type="submit">로그인</button>
+    </form>
+</main>
+</body>
+</html>

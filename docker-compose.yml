@@ -1,0 +1,31 @@
+# Local dependencies only: PostgreSQL and LocalStack (S3 + SQS).
+# The three Spring apps run from your IDE or `mvn spring-boot:run` (see README).
+# Writing Dockerfiles and running the apps in containers is left as a learning step.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: paystub
+      POSTGRES_USER: paystub
+      POSTGRES_PASSWORD: paystub
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paystub"]
+      interval: 5s
+      retries: 10
+
+  localstack:
+    image: localstack/localstack:4
+    environment:
+      SERVICES: s3,sqs
+      AWS_DEFAULT_REGION: us-east-1
+    ports:
+      - "4566:4566"
+    volumes:
+      - ./local/localstack/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh:ro
+
+volumes:
+  pgdata:

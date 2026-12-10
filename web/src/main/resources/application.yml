@@ -1,0 +1,33 @@
+server:
+  port: 8080
+  shutdown: graceful
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: strict
+        secure: ${COOKIE_SECURE:false}   # set true behind HTTPS (ALB/Ingress)
+
+spring:
+  application:
+    name: paystub-web
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+
+app:
+  web:
+    api-base-url: ${API_BASE_URL:http://localhost:8081}
+    username: ${APP_USERNAME:david}
+    password: ${APP_PASSWORD:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

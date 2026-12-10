@@ -1,0 +1,38 @@
+server:
+  port: 8082
+  shutdown: graceful
+
+spring:
+  application:
+    name: paystub-worker
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/paystub}
+    username: ${DB_USERNAME:paystub}
+    password: ${DB_PASSWORD:paystub}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # schema is migrated by the API (Flyway)
+
+app:
+  aws:
+    region: ${AWS_REGION:us-east-1}
+    endpoint: ${AWS_ENDPOINT_URL:}
+    bucket: ${PAYSTUB_BUCKET:paystub-uploads}
+    queue-url: ${PAYSTUB_QUEUE_URL:http://localhost:4566/000000000000/paystub-parse-jobs}
+    kms-key-id: ${PAYSTUB_KMS_KEY_ID:}
+  worker:
+    delete-original-after-parse: ${DELETE_ORIGINAL_AFTER_PARSE:true}
+    max-messages: 5
+    wait-time-seconds: 20
+    visibility-timeout-seconds: 60
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

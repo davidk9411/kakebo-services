@@ -1,0 +1,41 @@
+server:
+  port: 8081
+  shutdown: graceful
+  error:
+    include-message: always   # our ResponseStatusException messages are safe to show
+
+spring:
+  application:
+    name: paystub-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/paystub}
+    username: ${DB_USERNAME:paystub}
+    password: ${DB_PASSWORD:paystub}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true   # the API owns schema migrations; the worker only validates
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+
+app:
+  aws:
+    region: ${AWS_REGION:us-east-1}
+    endpoint: ${AWS_ENDPOINT_URL:}         # LocalStack locally, empty on AWS
+    bucket: ${PAYSTUB_BUCKET:paystub-uploads}
+    queue-url: ${PAYSTUB_QUEUE_URL:http://localhost:4566/000000000000/paystub-parse-jobs}
+    kms-key-id: ${PAYSTUB_KMS_KEY_ID:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true   # /actuator/health/liveness and /readiness for Kubernetes

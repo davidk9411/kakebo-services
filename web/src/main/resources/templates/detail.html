@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title>명세서 상세 · Paystub Analyzer</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body data-page="detail" th:attr="data-id=${id}">
+<header>
+    <a href="/" class="brand">Paystub Analyzer</a>
+    <form method="post" th:action="@{/logout}"><button type="submit" class="link">로그아웃</button></form>
+</header>
+<main>
+    <p><a href="/">← 목록</a></p>
+    <section class="card">
+        <h2 id="title">명세서</h2>
+        <p id="period" class="muted"></p>
+        <p id="status" role="status"></p>
+        <div id="summary" class="tiles"></div>
+        <p id="validation"></p>
+    </section>
+    <div id="sections"></div>
+    <section class="card danger-zone">
+        <button type="button" id="delete" class="danger">이 명세서와 데이터 삭제</button>
+    </section>
+</main>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>
