@@ -1,84 +1,92 @@
 # paystub-analyzer
 
-NYS OSC(뉴욕주 감사원실) 급여명세서 PDF를 올리면 총급여, 세금 종류별 금액, 세전/세후 공제, 실수령액, YTD를 항목별로 정리해 주는 개인 프로젝트입니다. API, 워커, 웹을 나눠 만들고 AWS EKS에 배포하면서 DevOps를 연습하는 것이 목표입니다.
+Upload a New York State Office of the State Comptroller (NYS OSC) paystub PDF and get it itemized: gross pay, each tax, before-tax and after-tax deductions, net pay, and year-to-date totals.
 
-## 구조
+This is a personal learning project. The app is split into an API, a background worker and a web front end so it can be containerized and deployed to AWS EKS while practicing modern DevOps.
+
+## Architecture
 
 ```
-브라우저 ──▶ web (Spring MVC + Thymeleaf + JS, 로그인)
-                │  /api/** 프록시
-                ▼
-              api (Spring REST) ──▶ S3: 원본 PDF (암호화)
-                │                ──▶ PostgreSQL: 업로드 상태, 파싱 결과
-                ▼
-              SQS: 파싱 작업 (메시지 본문 = 업로드 id, DLQ 3회)
-                │
-                ▼
-             worker ──▶ S3에서 PDF 읽기 → 파싱 → DB 저장 → 원본 PDF 삭제
+Browser ──▶ web (Spring MVC + Thymeleaf + JS, login required)
+              │  proxies /api/**
+              ▼
+            api (Spring REST) ──▶ S3: original PDFs (encrypted)
+              │                ──▶ PostgreSQL: upload status, parsed results
+              ▼
+            SQS: parse jobs (message body = upload id, DLQ after 3 attempts)
+              │
+              ▼
+           worker ──▶ read PDF from S3 → parse → save to DB → delete original PDF
 ```
 
-| 모듈 | 내용 | 포트 |
+| Module | What it does | Port |
 |---|---|---|
-| `parser` | 순수 Java + PDFBox 파서. Spring, 네트워크 의존성 없음 | - |
-| `common` | JPA 엔티티, Flyway 마이그레이션, S3/SQS 클라이언트 | - |
-| `api` | 업로드, 목록, 상세, 삭제 REST API. Flyway 마이그레이션 실행 | 8081 |
-| `worker` | SQS long polling(가상 스레드), 파싱, 저장 | 8082 (헬스체크만) |
-| `web` | 로그인, 업로드 화면, 결과 화면. `/api/**`를 api로 프록시 | 8080 |
+| `parser` | Plain Java + PDFBox parser. No Spring, no network access | - |
+| `common` | JPA entities, Flyway migrations, S3/SQS clients | - |
+| `api` | REST API for upload, list, detail and delete. Runs Flyway migrations | 8081 |
+| `worker` | SQS long polling on a virtual thread, parses and stores results | 8082 (health only) |
+| `web` | Login, upload page and results page. Proxies `/api/**` to the API | 8080 |
 
-기술: Java 25, Spring Boot 4.2, Maven, PostgreSQL 17, AWS SDK v2, Apache PDFBox 3.
+Stack: Java 25, Spring Boot 4.2, Maven, PostgreSQL 17, AWS SDK for Java v2, Apache PDFBox 3.
 
-## 로컬 실행
+## Running locally
 
-필요한 것: JDK 25, Docker.
+Requirements: JDK 25 and Docker.
 
 ```bash
-# 1) PostgreSQL + LocalStack(S3, SQS) 실행. 버킷과 큐는 local/localstack/init-aws.sh가 만듭니다.
+# 1) Start PostgreSQL and LocalStack (S3, SQS).
+#    local/localstack/init-aws.sh creates the bucket and queues.
 docker compose up -d
 
-# 2) 빌드
+# 2) Build and test
 ./mvnw verify
 
-# 3) 앱 세 개 실행 (터미널 세 개, 또는 IDE)
+# 3) Run the three apps (three terminals, or from your IDE)
 export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_ENDPOINT_URL=http://localhost:4566
 java -jar api/target/api-0.1.0-SNAPSHOT.jar
 java -jar worker/target/worker-0.1.0-SNAPSHOT.jar
-APP_PASSWORD=원하는비밀번호 java -jar web/target/web-0.1.0-SNAPSHOT.jar
+APP_PASSWORD=choose-a-password java -jar web/target/web-0.1.0-SNAPSHOT.jar
 ```
 
-http://localhost:8080 에서 `david` / `APP_PASSWORD`로 로그인합니다. api를 먼저 띄워야 DB 스키마가 만들어집니다(worker는 스키마 검증만 합니다).
+Open http://localhost:8080 and sign in as `david` with your `APP_PASSWORD`. Start the API first: it creates the database schema, and the worker only validates it.
 
-### 환경 변수
+### Configuration
 
-| 변수 | 사용처 | 기본값 |
+| Variable | Used by | Default |
 |---|---|---|
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | api, worker | 로컬 compose 값 |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | api, worker | local compose values |
 | `AWS_REGION` | api, worker | `us-east-1` |
-| `AWS_ENDPOINT_URL` | api, worker | 비어 있음(AWS). 로컬은 `http://localhost:4566` |
+| `AWS_ENDPOINT_URL` | api, worker | empty (real AWS). Locally `http://localhost:4566` |
 | `PAYSTUB_BUCKET` | api, worker | `paystub-uploads` |
-| `PAYSTUB_QUEUE_URL` | api, worker | LocalStack 큐 URL |
-| `PAYSTUB_KMS_KEY_ID` | api | 비어 있으면 SSE-S3, 있으면 SSE-KMS |
+| `PAYSTUB_QUEUE_URL` | api, worker | LocalStack queue URL |
+| `PAYSTUB_KMS_KEY_ID` | api | empty uses SSE-S3; set it to use SSE-KMS |
 | `DELETE_ORIGINAL_AFTER_PARSE` | worker | `true` |
 | `API_BASE_URL` | web | `http://localhost:8081` |
-| `APP_USERNAME`, `APP_PASSWORD` | web | `david`, 없음(필수) |
-| `COOKIE_SECURE` | web | `false`. HTTPS 뒤에서는 `true` |
+| `APP_USERNAME`, `APP_PASSWORD` | web | `david`, none (required) |
+| `COOKIE_SECURE` | web | `false`. Set `true` behind HTTPS |
 
-AWS 자격 증명은 SDK 기본 체인을 씁니다. 로컬은 환경 변수, EKS에서는 Pod Identity(또는 IRSA)를 쓰고, 액세스 키를 설정 파일에 넣지 않습니다.
+AWS credentials come from the SDK default provider chain: environment variables locally, EKS Pod Identity (or IRSA) in the cluster. Never put access keys in config files.
 
 ## API
 
-| 메서드 | 경로 | 설명 |
+| Method | Path | Description |
 |---|---|---|
-| `POST` | `/api/paystubs` | `multipart/form-data`의 `file`(PDF, 5MB 이하). `202`와 `{id, status}` 반환 |
-| `GET` | `/api/paystubs` | 최근 100개 요약 |
-| `GET` | `/api/paystubs/{id}` | 상태와 파싱 결과(항목, 합계, 검증) |
-| `DELETE` | `/api/paystubs/{id}` | 결과와 원본 PDF 삭제 |
-| `GET` | `/actuator/health/liveness`, `/readiness` | Kubernetes 프로브 (세 앱 모두) |
+| `POST` | `/api/paystubs` | `multipart/form-data` field `file` (PDF, max 5 MB). Returns `202` with `{id, status}` |
+| `GET` | `/api/paystubs` | Summaries of the 100 most recent uploads |
+| `GET` | `/api/paystubs/{id}` | Status and parsed result (items, totals, validation) |
+| `DELETE` | `/api/paystubs/{id}` | Deletes the result and the original PDF |
+| `GET` | `/actuator/health/liveness`, `/readiness` | Kubernetes probes (all three apps) |
 
-## 파서
+## Parser
 
-`NysOscPaystubParser`는 PeopleSoft 형식의 명세서를 가정합니다. `HOURS AND EARNINGS`, `TAXES`, `BEFORE-TAX DEDUCTIONS`, `AFTER-TAX DEDUCTIONS`, `EMPLOYER PAID BENEFITS` 섹션 헤더를 찾고, 한 줄에 헤더가 여러 개면 x 좌표로 열을 나눕니다. 금액은 `Current`/`YTD` 라벨과의 위치로 구분하고, `TOTAL GROSS ... NET PAY` 요약표를 읽은 뒤 `총급여 − 세금 − 공제 = 실수령액`을 검증합니다.
+`NysOscPaystubParser` assumes a PeopleSoft-style pay advice. It looks for the section headers `HOURS AND EARNINGS`, `TAXES`, `BEFORE-TAX DEDUCTIONS`, `AFTER-TAX DEDUCTIONS` and `EMPLOYER PAID BENEFITS`, and splits side-by-side sections into columns by x position. Amounts are assigned to current or YTD by their position under the `Current` and `YTD` labels. It then reads the `TOTAL GROSS ... NET PAY` summary table and checks that gross − taxes − deductions = net pay.
 
-테스트는 코드로 만든 가짜 명세서(`FakePaystubPdf`)를 씁니다. **실제 명세서 레이아웃은 아직 검증하지 않았습니다.** 내 명세서로 맞춰보려면 로컬에서 아래 도구로 단어 위치를 출력해 보고 헤더 목록이나 규칙을 고치면 됩니다.
+NYS-specific details it accounts for:
+
+- 414(h) retirement contributions (ERS/TRS Tier 6) are pre-tax for federal tax but taxable for New York State, so federal taxable gross is shown separately.
+- NYSHIP health insurance, NYS Deferred Compensation (457), Flex Spending and union dues are classified as deductions.
+
+Tests use a synthetic paystub generated in code (`FakePaystubPdf`). **The parser has not yet been checked against a real OSC paystub.** To tune it for your own stub, print the word positions locally and adjust the header lists or rules:
 
 ```bash
 ./mvnw -q -pl parser exec:java \
@@ -86,26 +94,26 @@ AWS 자격 증명은 SDK 기본 체인을 씁니다. 로컬은 환경 변수, EK
   -Dexec.args="/path/to/my-stub.pdf"
 ```
 
-출력에는 개인정보가 들어 있으니 이슈, PR, 외부 서비스에 붙여넣지 마세요.
+The output contains personal data. Do not paste it into issues, pull requests or any external service.
 
-## 개인정보 보호
+## Privacy
 
-- 실제 명세서는 커밋하지 않습니다. `.gitignore`가 `*.pdf`와 `samples/`를 막습니다(테스트 리소스 제외).
-- 파서는 섹션 헤더 위(이름, 주소, 직원 번호)를 읽지 않고, 금액과 항목명만 저장합니다.
-- S3 객체는 항상 서버 측 암호화하고, 파싱이 끝나면 원본을 지웁니다.
-- 로그에는 업로드 id와 상태만 남기고 금액은 남기지 않습니다.
-- 웹은 로그인과 CSRF가 필요하고, api는 클러스터 내부(ClusterIP)에만 노출하는 것을 전제로 합니다.
+- Real paystubs are never committed. `.gitignore` blocks `*.pdf` and `samples/` (test resources excepted).
+- The parser skips everything above the first section header (name, address, employee ID) and stores only item names and amounts.
+- S3 objects are always encrypted at rest, and the original PDF is deleted once parsed.
+- Logs contain upload IDs and statuses only, never amounts.
+- The web app requires login and CSRF tokens. The API is meant to be reachable only inside the cluster (ClusterIP).
 
-## 직접 해볼 DevOps 과제
+## DevOps exercises
 
-앱 코드만 들어 있습니다. 아래는 직접 만들어 볼 부분입니다.
+This repository contains application code only. These are the parts left to build by hand:
 
-- [ ] 모듈별 `Dockerfile` (멀티 스테이지, JRE 25, non-root 사용자, 또는 `spring-boot:build-image`)
-- [ ] GitHub Actions: `./mvnw verify` → 이미지 빌드 → ECR 푸시 (OIDC로 AWS 인증)
-- [ ] Terraform: VPC, EKS, RDS(PostgreSQL), S3(퍼블릭 차단, 수명 주기 규칙), SQS + DLQ, ECR, KMS
-- [ ] EKS Pod Identity로 api/worker에 S3, SQS 권한 부여 (최소 권한)
-- [ ] Helm 차트와 Argo CD로 GitOps 배포
-- [ ] 워커를 KEDA로 SQS 큐 길이에 맞춰 오토스케일
-- [ ] Ingress(ALB) + HTTPS, `COOKIE_SECURE=true`, NetworkPolicy로 api 접근 제한
-- [ ] 관측성: Micrometer/OpenTelemetry → Prometheus, Grafana
-- [ ] DB 마이그레이션 순서: api보다 worker가 먼저 뜨면 스키마 검증에 실패하므로 init container나 별도 Job으로 Flyway 실행
+- [ ] A `Dockerfile` per app (multi-stage, JRE 25, non-root user), or `spring-boot:build-image`
+- [ ] GitHub Actions: `./mvnw verify` → build images → push to ECR (authenticate to AWS with OIDC)
+- [ ] Terraform: VPC, EKS, RDS (PostgreSQL), S3 (public access blocked, lifecycle rule), SQS with DLQ, ECR, KMS
+- [ ] Least-privilege S3 and SQS access for api and worker through EKS Pod Identity
+- [ ] Helm charts and GitOps deployment with Argo CD
+- [ ] Autoscale the worker on SQS queue depth with KEDA
+- [ ] Ingress (ALB) with HTTPS, `COOKIE_SECURE=true`, and a NetworkPolicy restricting access to the API
+- [ ] Observability: Micrometer / OpenTelemetry → Prometheus and Grafana
+- [ ] Migration ordering: if the worker starts before the API, schema validation fails. Run Flyway from an init container or a separate Job
