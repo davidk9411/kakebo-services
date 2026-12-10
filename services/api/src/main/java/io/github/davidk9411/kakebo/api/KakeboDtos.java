@@ -1,8 +1,8 @@
 package io.github.davidk9411.kakebo.api;
 
-import io.github.davidk9411.kakebo.common.domain.Paystub;
-import io.github.davidk9411.kakebo.common.domain.PaystubLineItem;
-import io.github.davidk9411.kakebo.common.domain.PaystubUpload;
+import io.github.davidk9411.kakebo.common.domain.Kakebo;
+import io.github.davidk9411.kakebo.common.domain.KakeboLineItem;
+import io.github.davidk9411.kakebo.common.domain.KakeboUpload;
 import io.github.davidk9411.kakebo.common.domain.Totals;
 import io.github.davidk9411.kakebo.common.domain.UploadStatus;
 import io.github.davidk9411.kakebo.parser.Category;
@@ -15,9 +15,9 @@ import java.util.List;
 import java.util.UUID;
 
 /** JSON shapes returned by the API. Entities are never serialized directly. */
-public final class PaystubDtos {
+public final class KakeboDtos {
 
-    private PaystubDtos() {
+    private KakeboDtos() {
     }
 
     public record UploadAccepted(UUID id, UploadStatus status) {
@@ -26,7 +26,7 @@ public final class PaystubDtos {
     public record Summary(UUID id, String filename, UploadStatus status, String error, Instant uploadedAt,
                           LocalDate payDate, BigDecimal grossPay, BigDecimal netPay) {
 
-        static Summary of(PaystubUpload u, Paystub p) {
+        static Summary of(KakeboUpload u, Kakebo p) {
             return new Summary(u.getId(), u.getOriginalFilename(), u.getStatus(), u.getErrorMessage(), u.getCreatedAt(),
                     p == null ? null : p.getPayDate(),
                     p == null ? null : p.getCurrent().gross(),
@@ -42,7 +42,7 @@ public final class PaystubDtos {
                          Totals current, Totals ytd, boolean validationOk, String validationMessage,
                          List<Item> items) {
 
-        static Result of(Paystub p) {
+        static Result of(Kakebo p) {
             return new Result(p.getPayBeginDate(), p.getPayEndDate(), p.getPayDate(), p.getCurrent(), p.getYtd(),
                     p.isValidationOk(), p.getValidationMessage(),
                     p.getItems().stream().map(Item::of).toList());
@@ -50,7 +50,7 @@ public final class PaystubDtos {
     }
 
     public record Item(Category category, ItemCode code, String description, BigDecimal current, BigDecimal ytd) {
-        static Item of(PaystubLineItem i) {
+        static Item of(KakeboLineItem i) {
             return new Item(i.getCategory(), i.getCode(), i.getDescription(), i.getCurrentAmount(), i.getYtdAmount());
         }
     }

@@ -3,7 +3,7 @@ package io.github.davidk9411.kakebo.web;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * @param apiBaseUrl internal URL of the API service (in Kubernetes: http://paystub-api:8081)
+ * @param apiBaseUrl internal URL of the API service (in Kubernetes: http://kakebo-api:8081)
  * @param username   login name for the single user
  * @param password   login password; supply through an env var / Kubernetes Secret, never commit it
  */

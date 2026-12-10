@@ -18,16 +18,16 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 
 @Entity
-@Table(name = "paystub_line_item")
-public class PaystubLineItem {
+@Table(name = "kakebo_line_item")
+public class KakeboLineItem {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "paystub_id", nullable = false)
-    private Paystub paystub;
+    @JoinColumn(name = "kakebo_id", nullable = false)
+    private Kakebo kakebo;
 
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
@@ -49,11 +49,11 @@ public class PaystubLineItem {
     @Column(name = "ytd_amount", nullable = false)
     private BigDecimal ytdAmount;
 
-    protected PaystubLineItem() {
+    protected KakeboLineItem() {
     }
 
-    PaystubLineItem(Paystub paystub, int sortOrder, LineItem item) {
-        this.paystub = paystub;
+    KakeboLineItem(Kakebo kakebo, int sortOrder, LineItem item) {
+        this.kakebo = kakebo;
         this.sortOrder = sortOrder;
         this.category = item.category();
         this.code = item.code();

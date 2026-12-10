@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 public record Totals(BigDecimal gross, BigDecimal fedTaxableGross, BigDecimal totalTaxes,
                      BigDecimal totalDeductions, BigDecimal netPay) {
 
-    public static Totals from(io.github.davidk9411.kakebo.parser.ParsedPaystub.Totals t) {
+    public static Totals from(io.github.davidk9411.kakebo.parser.ParsedKakebo.Totals t) {
         return new Totals(t.grossPay(), t.federalTaxableGross(), t.totalTaxes(), t.totalDeductions(), t.netPay());
     }
 }

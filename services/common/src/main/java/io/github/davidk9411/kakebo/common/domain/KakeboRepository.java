@@ -8,10 +8,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface PaystubRepository extends JpaRepository<Paystub, UUID> {
+public interface KakeboRepository extends JpaRepository<Kakebo, UUID> {
 
     @EntityGraph(attributePaths = "items")
-    Optional<Paystub> findByUploadId(UUID uploadId);
+    Optional<Kakebo> findByUploadId(UUID uploadId);
 
-    List<Paystub> findByUploadIdIn(Collection<UUID> uploadIds);
+    List<Kakebo> findByUploadIdIn(Collection<UUID> uploadIds);
 }

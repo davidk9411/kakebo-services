@@ -18,19 +18,19 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/paystubs")
-public class PaystubController {
+@RequestMapping("/api/kakebos")
+public class KakeboController {
 
     private static final byte[] PDF_MAGIC = "%PDF-".getBytes();
 
-    private final PaystubService service;
+    private final KakeboService service;
 
-    public PaystubController(PaystubService service) {
+    public KakeboController(KakeboService service) {
         this.service = service;
     }
 
     @PostMapping(consumes = "multipart/form-data")
-    public ResponseEntity<PaystubDtos.UploadAccepted> upload(@RequestParam("file") MultipartFile file) throws IOException {
+    public ResponseEntity<KakeboDtos.UploadAccepted> upload(@RequestParam("file") MultipartFile file) throws IOException {
         if (file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "File is empty");
         }
@@ -40,16 +40,16 @@ public class PaystubController {
         }
         var upload = service.accept(safeName(file.getOriginalFilename()), bytes);
         return ResponseEntity.status(HttpStatus.ACCEPTED)
-                .body(new PaystubDtos.UploadAccepted(upload.getId(), upload.getStatus()));
+                .body(new KakeboDtos.UploadAccepted(upload.getId(), upload.getStatus()));
     }
 
     @GetMapping
-    public List<PaystubDtos.Summary> list() {
+    public List<KakeboDtos.Summary> list() {
         return service.list();
     }
 
     @GetMapping("/{id}")
-    public PaystubDtos.Detail get(@PathVariable UUID id) {
+    public KakeboDtos.Detail get(@PathVariable UUID id) {
         return service.get(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
@@ -61,7 +61,7 @@ public class PaystubController {
     /** Keep only the base name, printable characters, max 255 chars. */
     static String safeName(String original) {
         if (original == null || original.isBlank()) {
-            return "paystub.pdf";
+            return "kakebo.pdf";
         }
         String base = original.replace('\\', '/');
         base = base.substring(base.lastIndexOf('/') + 1).replaceAll("[^\\w.\\- ()]", "_");

@@ -14,13 +14,13 @@ import java.io.IOException;
  * Builds a synthetic NYS OSC style paystub. All names and numbers are made up.
  * Expected totals: gross 3,725.25, taxes 987.88, deductions 474.79, net 2,262.58.
  */
-public final class FakePaystubPdf {
+public final class FakeKakeboPdf {
 
     private final PDPageContentStream out;
     private final PDType1Font font = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
     private final float pageHeight;
 
-    private FakePaystubPdf(PDPageContentStream out, float pageHeight) {
+    private FakeKakeboPdf(PDPageContentStream out, float pageHeight) {
         this.out = out;
         this.pageHeight = pageHeight;
     }
@@ -30,7 +30,7 @@ public final class FakePaystubPdf {
             PDPage page = new PDPage(PDRectangle.LETTER);
             doc.addPage(page);
             try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
-                new FakePaystubPdf(cs, page.getMediaBox().getHeight()).draw();
+                new FakeKakeboPdf(cs, page.getMediaBox().getHeight()).draw();
             }
             doc.save(bytes);
             return bytes.toByteArray();

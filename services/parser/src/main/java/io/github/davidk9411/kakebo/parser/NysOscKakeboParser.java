@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
  * <p>Privacy: everything above the first section header (name, address, employee id) is skipped,
  * and nothing is logged.
  */
-public class NysOscPaystubParser {
+public class NysOscKakeboParser {
 
     /** Longest phrases first so "BEFORE-TAX DEDUCTIONS" wins over "DEDUCTIONS". */
     private static final Map<String, Category> SECTION_HEADERS = new LinkedHashMap<>();
@@ -67,22 +67,22 @@ public class NysOscPaystubParser {
 
     private static final BigDecimal TOLERANCE = new BigDecimal("0.01");
 
-    public ParsedPaystub parse(byte[] pdf) throws PaystubParseException {
+    public ParsedKakebo parse(byte[] pdf) throws KakeboParseException {
         try (PDDocument document = Loader.loadPDF(pdf)) {
             if (document.isEncrypted()) {
-                throw new PaystubParseException("PDF is encrypted");
+                throw new KakeboParseException("PDF is encrypted");
             }
             List<Line> lines = PositionedText.extract(document);
             if (lines.isEmpty()) {
-                throw new PaystubParseException("No text found. Scanned (image-only) PDFs are not supported yet");
+                throw new KakeboParseException("No text found. Scanned (image-only) PDFs are not supported yet");
             }
             return parse(lines);
         } catch (IOException e) {
-            throw new PaystubParseException("Could not read PDF", e);
+            throw new KakeboParseException("Could not read PDF", e);
         }
     }
 
-    ParsedPaystub parse(List<Line> lines) throws PaystubParseException {
+    ParsedKakebo parse(List<Line> lines) throws KakeboParseException {
         List<LineItem> items = new ArrayList<>();
         Map<String, BigDecimal> summaryCurrent = new LinkedHashMap<>();
         Map<String, BigDecimal> summaryYtd = new LinkedHashMap<>();
@@ -121,13 +121,13 @@ public class NysOscPaystubParser {
         }
 
         if (items.isEmpty() && summaryCurrent.isEmpty()) {
-            throw new PaystubParseException("No paystub sections recognized. Is this an NYS OSC paystub?");
+            throw new KakeboParseException("No paystub sections recognized. Is this an NYS OSC paystub?");
         }
 
         String fullText = String.join("\n", lines.stream().map(Line::text).toList());
-        ParsedPaystub.Totals current = totals(summaryCurrent, items, true);
-        ParsedPaystub.Totals ytd = totals(summaryYtd, items, false);
-        return new ParsedPaystub(
+        ParsedKakebo.Totals current = totals(summaryCurrent, items, true);
+        ParsedKakebo.Totals ytd = totals(summaryYtd, items, false);
+        return new ParsedKakebo(
                 findDate(BEGIN_DATE, fullText),
                 findDate(END_DATE, fullText),
                 findDate(PAY_DATE, fullText),
@@ -280,7 +280,7 @@ public class NysOscPaystubParser {
         }
     }
 
-    private static ParsedPaystub.Totals totals(Map<String, BigDecimal> printed, List<LineItem> items, boolean current) {
+    private static ParsedKakebo.Totals totals(Map<String, BigDecimal> printed, List<LineItem> items, boolean current) {
         Map<Category, BigDecimal> sums = new EnumMap<>(Category.class);
         for (LineItem i : items) {
             sums.merge(i.category(), current ? i.current() : i.ytd(), BigDecimal::add);
@@ -290,10 +290,10 @@ public class NysOscPaystubParser {
         BigDecimal deductions = printed.getOrDefault("TOTAL DEDUCTIONS",
                 sums.getOrDefault(Category.PRE_TAX_DEDUCTION, BigDecimal.ZERO)
                         .add(sums.getOrDefault(Category.POST_TAX_DEDUCTION, BigDecimal.ZERO)));
-        return new ParsedPaystub.Totals(gross, printed.get("FED TAXABLE GROSS"), taxes, deductions, printed.get("NET PAY"));
+        return new ParsedKakebo.Totals(gross, printed.get("FED TAXABLE GROSS"), taxes, deductions, printed.get("NET PAY"));
     }
 
-    private static ParsedPaystub.Validation validate(ParsedPaystub.Totals t, List<LineItem> items) {
+    private static ParsedKakebo.Validation validate(ParsedKakebo.Totals t, List<LineItem> items) {
         List<String> problems = new ArrayList<>();
         if (t.netPay() == null) {
             problems.add("Net pay not found on the stub");
@@ -309,8 +309,8 @@ public class NysOscPaystubParser {
             problems.add("Earnings items add up to " + earningSum + " but total gross is " + t.grossPay());
         }
         return problems.isEmpty()
-                ? new ParsedPaystub.Validation(true, "Gross - taxes - deductions matches net pay")
-                : new ParsedPaystub.Validation(false, String.join("; ", problems));
+                ? new ParsedKakebo.Validation(true, "Gross - taxes - deductions matches net pay")
+                : new ParsedKakebo.Validation(false, String.join("; ", problems));
     }
 
     // ---- helpers -----------------------------------------------------------------------------

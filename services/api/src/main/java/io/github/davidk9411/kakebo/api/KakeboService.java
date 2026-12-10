@@ -1,11 +1,11 @@
 package io.github.davidk9411.kakebo.api;
 
 import io.github.davidk9411.kakebo.common.aws.ParseJobQueue;
-import io.github.davidk9411.kakebo.common.aws.PaystubStorage;
-import io.github.davidk9411.kakebo.common.domain.Paystub;
-import io.github.davidk9411.kakebo.common.domain.PaystubRepository;
-import io.github.davidk9411.kakebo.common.domain.PaystubUpload;
-import io.github.davidk9411.kakebo.common.domain.PaystubUploadRepository;
+import io.github.davidk9411.kakebo.common.aws.KakeboStorage;
+import io.github.davidk9411.kakebo.common.domain.Kakebo;
+import io.github.davidk9411.kakebo.common.domain.KakeboRepository;
+import io.github.davidk9411.kakebo.common.domain.KakeboUpload;
+import io.github.davidk9411.kakebo.common.domain.KakeboUploadRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -19,19 +19,19 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
-public class PaystubService {
+public class KakeboService {
 
-    private static final Logger log = LoggerFactory.getLogger(PaystubService.class);
+    private static final Logger log = LoggerFactory.getLogger(KakeboService.class);
 
-    private final PaystubUploadRepository uploads;
-    private final PaystubRepository paystubs;
-    private final PaystubStorage storage;
+    private final KakeboUploadRepository uploads;
+    private final KakeboRepository kakebos;
+    private final KakeboStorage storage;
     private final ParseJobQueue queue;
 
-    public PaystubService(PaystubUploadRepository uploads, PaystubRepository paystubs,
-                          PaystubStorage storage, ParseJobQueue queue) {
+    public KakeboService(KakeboUploadRepository uploads, KakeboRepository kakebos,
+                          KakeboStorage storage, ParseJobQueue queue) {
         this.uploads = uploads;
-        this.paystubs = paystubs;
+        this.kakebos = kakebos;
         this.storage = storage;
         this.queue = queue;
     }
@@ -40,11 +40,11 @@ public class PaystubService {
      * 1) PDF to S3, 2) row in DB, 3) message to SQS. If enqueueing fails the upload is marked FAILED
      * so the UI does not wait forever.
      */
-    public PaystubUpload accept(String filename, byte[] pdf) {
+    public KakeboUpload accept(String filename, byte[] pdf) {
         UUID id = UUID.randomUUID();
         String key = "uploads/" + id + ".pdf";
         storage.put(key, pdf);
-        PaystubUpload upload = uploads.save(new PaystubUpload(id, filename, key));
+        KakeboUpload upload = uploads.save(new KakeboUpload(id, filename, key));
         try {
             queue.enqueue(id);
         } catch (RuntimeException e) {
@@ -57,29 +57,29 @@ public class PaystubService {
     }
 
     @Transactional(readOnly = true)
-    public List<PaystubDtos.Summary> list() {
-        List<PaystubUpload> recent = uploads.findTop100ByOrderByCreatedAtDesc();
-        Map<UUID, Paystub> byUpload = paystubs.findByUploadIdIn(recent.stream().map(PaystubUpload::getId).toList())
+    public List<KakeboDtos.Summary> list() {
+        List<KakeboUpload> recent = uploads.findTop100ByOrderByCreatedAtDesc();
+        Map<UUID, Kakebo> byUpload = kakebos.findByUploadIdIn(recent.stream().map(KakeboUpload::getId).toList())
                 .stream().collect(Collectors.toMap(p -> p.getUpload().getId(), Function.identity()));
-        return recent.stream().map(u -> PaystubDtos.Summary.of(u, byUpload.get(u.getId()))).toList();
+        return recent.stream().map(u -> KakeboDtos.Summary.of(u, byUpload.get(u.getId()))).toList();
     }
 
     @Transactional(readOnly = true)
-    public Optional<PaystubDtos.Detail> get(UUID id) {
-        return uploads.findById(id).map(u -> new PaystubDtos.Detail(
+    public Optional<KakeboDtos.Detail> get(UUID id) {
+        return uploads.findById(id).map(u -> new KakeboDtos.Detail(
                 u.getId(), u.getOriginalFilename(), u.getStatus(), u.getErrorMessage(), u.getCreatedAt(),
-                paystubs.findByUploadId(id).map(PaystubDtos.Result::of).orElse(null)));
+                kakebos.findByUploadId(id).map(KakeboDtos.Result::of).orElse(null)));
     }
 
     /** Removes the parsed data and the original PDF (if it still exists). */
     @Transactional
     public boolean delete(UUID id) {
-        Optional<PaystubUpload> upload = uploads.findById(id);
+        Optional<KakeboUpload> upload = uploads.findById(id);
         if (upload.isEmpty()) {
             return false;
         }
         String key = upload.get().getStorageKey();
-        paystubs.findByUploadId(id).ifPresent(paystubs::delete);
+        kakebos.findByUploadId(id).ifPresent(kakebos::delete);
         uploads.delete(upload.get());
         if (key != null) {
             storage.delete(key);

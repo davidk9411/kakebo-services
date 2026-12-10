@@ -8,12 +8,12 @@ import software.amazon.awssdk.services.s3.model.ServerSideEncryption;
 
 /** Stores original PDFs in S3, always encrypted at rest. */
 @Component
-public class PaystubStorage {
+public class KakeboStorage {
 
     private final S3Client s3;
     private final AwsProperties props;
 
-    public PaystubStorage(S3Client s3, AwsProperties props) {
+    public KakeboStorage(S3Client s3, AwsProperties props) {
         this.s3 = s3;
         this.props = props;
     }

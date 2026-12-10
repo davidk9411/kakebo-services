@@ -9,13 +9,13 @@ import java.time.LocalDate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-class NysOscPaystubParserTest {
+class NysOscKakeboParserTest {
 
-    private static ParsedPaystub stub;
+    private static ParsedKakebo stub;
 
     @BeforeAll
     static void parse() throws Exception {
-        stub = new NysOscPaystubParser().parse(FakePaystubPdf.build());
+        stub = new NysOscKakeboParser().parse(FakeKakeboPdf.build());
     }
 
     @Test
@@ -64,8 +64,8 @@ class NysOscPaystubParserTest {
 
     @Test
     void rejectsNonPdf() {
-        assertThatThrownBy(() -> new NysOscPaystubParser().parse("hello".getBytes()))
-                .isInstanceOf(PaystubParseException.class);
+        assertThatThrownBy(() -> new NysOscKakeboParser().parse("hello".getBytes()))
+                .isInstanceOf(KakeboParseException.class);
     }
 
     private static BigDecimal money(String s) {

@@ -98,22 +98,22 @@ AWS credentials come from the SDK default provider chain: environment variables 
 
 | Method | Path | Description |
 |---|---|---|
-| `POST` | `/api/paystubs` | `multipart/form-data` field `file` (PDF, max 5 MB). Returns `202` with `{id, status}` |
-| `GET` | `/api/paystubs` | Summaries of the 100 most recent uploads |
-| `GET` | `/api/paystubs/{id}` | Status and parsed result (items, totals, validation) |
-| `DELETE` | `/api/paystubs/{id}` | Deletes the result and the original PDF |
+| `POST` | `/api/kakebos` | `multipart/form-data` field `file` (PDF, max 5 MB). Returns `202` with `{id, status}` |
+| `GET` | `/api/kakebos` | Summaries of the 100 most recent uploads |
+| `GET` | `/api/kakebos/{id}` | Status and parsed result (items, totals, validation) |
+| `DELETE` | `/api/kakebos/{id}` | Deletes the result and the original PDF |
 | `GET` | `/actuator/health/liveness`, `/readiness` | Kubernetes probes (all three apps) |
 
 ## Parser
 
-`NysOscPaystubParser` assumes a PeopleSoft-style pay advice. It looks for the section headers `HOURS AND EARNINGS`, `TAXES`, `BEFORE-TAX DEDUCTIONS`, `AFTER-TAX DEDUCTIONS` and `EMPLOYER PAID BENEFITS`, and splits side-by-side sections into columns by x position. Amounts are assigned to current or YTD by their position under the `Current` and `YTD` labels. It then reads the `TOTAL GROSS ... NET PAY` summary table and checks that gross − taxes − deductions = net pay.
+`NysOscKakeboParser` assumes a PeopleSoft-style pay advice. It looks for the section headers `HOURS AND EARNINGS`, `TAXES`, `BEFORE-TAX DEDUCTIONS`, `AFTER-TAX DEDUCTIONS` and `EMPLOYER PAID BENEFITS`, and splits side-by-side sections into columns by x position. Amounts are assigned to current or YTD by their position under the `Current` and `YTD` labels. It then reads the `TOTAL GROSS ... NET PAY` summary table and checks that gross − taxes − deductions = net pay.
 
 NYS-specific details it accounts for:
 
 - 414(h) retirement contributions (ERS/TRS Tier 6) are pre-tax for federal tax but taxable for New York State, so federal taxable gross is shown separately.
 - NYSHIP health insurance, NYS Deferred Compensation (457), Flex Spending and union dues are classified as deductions.
 
-Tests use a synthetic paystub generated in code (`FakePaystubPdf`). **The parser has not yet been checked against a real OSC paystub.** To tune it for your own stub, print the word positions locally and adjust the header lists or rules:
+Tests use a synthetic paystub generated in code (`FakeKakeboPdf`). **The parser has not yet been checked against a real OSC paystub.** To tune it for your own stub, print the word positions locally and adjust the header lists or rules:
 
 ```bash
 ./mvnw -q -pl services/parser compile exec:java \

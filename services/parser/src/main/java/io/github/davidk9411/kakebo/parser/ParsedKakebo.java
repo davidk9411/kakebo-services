@@ -8,7 +8,7 @@ import java.util.List;
  * Result of parsing one paystub. Contains amounts only: names, SSNs, employee ids and bank
  * account numbers are intentionally never extracted.
  */
-public record ParsedPaystub(
+public record ParsedKakebo(
         LocalDate payBeginDate,
         LocalDate payEndDate,
         LocalDate payDate,

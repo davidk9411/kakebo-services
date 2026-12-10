@@ -1,7 +1,7 @@
 package io.github.davidk9411.kakebo.common.domain;
 
 import io.github.davidk9411.kakebo.parser.LineItem;
-import io.github.davidk9411.kakebo.parser.ParsedPaystub;
+import io.github.davidk9411.kakebo.parser.ParsedKakebo;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -23,15 +23,15 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "paystub")
-public class Paystub {
+@Table(name = "kakebo")
+public class Kakebo {
 
     @Id
     private UUID id;
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "upload_id", nullable = false, unique = true)
-    private PaystubUpload upload;
+    private KakeboUpload upload;
 
     @Column(name = "pay_begin_date")
     private LocalDate payBeginDate;
@@ -67,15 +67,15 @@ public class Paystub {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    @OneToMany(mappedBy = "paystub", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "kakebo", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sortOrder")
-    private List<PaystubLineItem> items = new ArrayList<>();
+    private List<KakeboLineItem> items = new ArrayList<>();
 
-    protected Paystub() {
+    protected Kakebo() {
     }
 
-    public static Paystub from(PaystubUpload upload, ParsedPaystub parsed) {
-        Paystub p = new Paystub();
+    public static Kakebo from(KakeboUpload upload, ParsedKakebo parsed) {
+        Kakebo p = new Kakebo();
         p.id = UUID.randomUUID();
         p.upload = upload;
         p.payBeginDate = parsed.payBeginDate();
@@ -87,7 +87,7 @@ public class Paystub {
         p.validationMessage = parsed.validation().message();
         int order = 0;
         for (LineItem item : parsed.items()) {
-            p.items.add(new PaystubLineItem(p, order++, item));
+            p.items.add(new KakeboLineItem(p, order++, item));
         }
         return p;
     }
@@ -101,7 +101,7 @@ public class Paystub {
         return id;
     }
 
-    public PaystubUpload getUpload() {
+    public KakeboUpload getUpload() {
         return upload;
     }
 
@@ -133,7 +133,7 @@ public class Paystub {
         return validationMessage;
     }
 
-    public List<PaystubLineItem> getItems() {
+    public List<KakeboLineItem> getItems() {
         return items;
     }
 }

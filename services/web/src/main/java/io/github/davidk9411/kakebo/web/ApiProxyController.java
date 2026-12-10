@@ -23,7 +23,7 @@ import java.util.UUID;
  * (ClusterIP in Kubernetes) and only this authenticated app can reach it.
  */
 @RestController
-@RequestMapping("/api/paystubs")
+@RequestMapping("/api/kakebos")
 public class ApiProxyController {
 
     private final RestClient api;
@@ -37,17 +37,17 @@ public class ApiProxyController {
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<byte[]> list() {
-        return passThrough(api.get().uri("/api/paystubs").retrieve().toEntity(byte[].class));
+        return passThrough(api.get().uri("/api/kakebos").retrieve().toEntity(byte[].class));
     }
 
     @GetMapping(value = "/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<byte[]> get(@PathVariable UUID id) {
-        return passThrough(api.get().uri("/api/paystubs/{id}", id).retrieve().toEntity(byte[].class));
+        return passThrough(api.get().uri("/api/kakebos/{id}", id).retrieve().toEntity(byte[].class));
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<byte[]> upload(@RequestParam("file") MultipartFile file) throws IOException {
-        String filename = file.getOriginalFilename() == null ? "paystub.pdf" : file.getOriginalFilename();
+        String filename = file.getOriginalFilename() == null ? "kakebo.pdf" : file.getOriginalFilename();
         var body = new LinkedMultiValueMap<String, Object>();
         body.add("file", new ByteArrayResource(file.getBytes()) {
             @Override
@@ -55,7 +55,7 @@ public class ApiProxyController {
                 return filename;
             }
         });
-        return passThrough(api.post().uri("/api/paystubs")
+        return passThrough(api.post().uri("/api/kakebos")
                 .contentType(MediaType.MULTIPART_FORM_DATA)
                 .body(body)
                 .retrieve()
@@ -64,7 +64,7 @@ public class ApiProxyController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<byte[]> delete(@PathVariable UUID id) {
-        return passThrough(api.delete().uri("/api/paystubs/{id}", id).retrieve().toEntity(byte[].class));
+        return passThrough(api.delete().uri("/api/kakebos/{id}", id).retrieve().toEntity(byte[].class));
     }
 
     /** Copy only status, content type and body; hop-by-hop headers from the API are dropped. */

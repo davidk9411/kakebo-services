@@ -5,7 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 import java.util.UUID;
 
-public interface PaystubUploadRepository extends JpaRepository<PaystubUpload, UUID> {
+public interface KakeboUploadRepository extends JpaRepository<KakeboUpload, UUID> {
 
-    List<PaystubUpload> findTop100ByOrderByCreatedAtDesc();
+    List<KakeboUpload> findTop100ByOrderByCreatedAtDesc();
 }

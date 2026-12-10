@@ -1,14 +1,14 @@
 package io.github.davidk9411.kakebo.worker;
 
-import io.github.davidk9411.kakebo.common.aws.PaystubStorage;
-import io.github.davidk9411.kakebo.common.domain.Paystub;
-import io.github.davidk9411.kakebo.common.domain.PaystubRepository;
-import io.github.davidk9411.kakebo.common.domain.PaystubUpload;
-import io.github.davidk9411.kakebo.common.domain.PaystubUploadRepository;
+import io.github.davidk9411.kakebo.common.aws.KakeboStorage;
+import io.github.davidk9411.kakebo.common.domain.Kakebo;
+import io.github.davidk9411.kakebo.common.domain.KakeboRepository;
+import io.github.davidk9411.kakebo.common.domain.KakeboUpload;
+import io.github.davidk9411.kakebo.common.domain.KakeboUploadRepository;
 import io.github.davidk9411.kakebo.common.domain.UploadStatus;
-import io.github.davidk9411.kakebo.parser.NysOscPaystubParser;
-import io.github.davidk9411.kakebo.parser.ParsedPaystub;
-import io.github.davidk9411.kakebo.parser.PaystubParseException;
+import io.github.davidk9411.kakebo.parser.NysOscKakeboParser;
+import io.github.davidk9411.kakebo.parser.ParsedKakebo;
+import io.github.davidk9411.kakebo.parser.KakeboParseException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -26,17 +26,17 @@ public class ParseJobProcessor {
 
     private static final Logger log = LoggerFactory.getLogger(ParseJobProcessor.class);
 
-    private final PaystubUploadRepository uploads;
-    private final PaystubRepository paystubs;
-    private final PaystubStorage storage;
-    private final NysOscPaystubParser parser = new NysOscPaystubParser();
+    private final KakeboUploadRepository uploads;
+    private final KakeboRepository kakebos;
+    private final KakeboStorage storage;
+    private final NysOscKakeboParser parser = new NysOscKakeboParser();
     private final TransactionTemplate tx;
     private final WorkerProperties props;
 
-    public ParseJobProcessor(PaystubUploadRepository uploads, PaystubRepository paystubs, PaystubStorage storage,
+    public ParseJobProcessor(KakeboUploadRepository uploads, KakeboRepository kakebos, KakeboStorage storage,
                              TransactionTemplate tx, WorkerProperties props) {
         this.uploads = uploads;
-        this.paystubs = paystubs;
+        this.kakebos = kakebos;
         this.storage = storage;
         this.tx = tx;
         this.props = props;
@@ -48,7 +48,7 @@ public class ParseJobProcessor {
      */
     public boolean process(UUID uploadId) {
         Optional<String> key = tx.execute(status -> {
-            PaystubUpload upload = uploads.findById(uploadId).orElse(null);
+            KakeboUpload upload = uploads.findById(uploadId).orElse(null);
             if (upload == null || upload.getStatus() == UploadStatus.COMPLETED) {
                 return Optional.<String>empty();
             }
@@ -68,20 +68,20 @@ public class ParseJobProcessor {
             return false;
         }
 
-        ParsedPaystub parsed;
+        ParsedKakebo parsed;
         try {
             parsed = parser.parse(pdf);
-        } catch (PaystubParseException e) {
+        } catch (KakeboParseException e) {
             log.info("Upload {} could not be parsed: {}", uploadId, e.getMessage());
             tx.executeWithoutResult(s -> uploads.findById(uploadId).ifPresent(u -> u.markFailed(e.getMessage())));
             return true;
         }
 
         tx.executeWithoutResult(status -> {
-            PaystubUpload upload = uploads.findById(uploadId).orElseThrow();
-            paystubs.findByUploadId(uploadId).ifPresent(paystubs::delete); // re-parse replaces old result
-            paystubs.flush();
-            paystubs.save(Paystub.from(upload, parsed));
+            KakeboUpload upload = uploads.findById(uploadId).orElseThrow();
+            kakebos.findByUploadId(uploadId).ifPresent(kakebos::delete); // re-parse replaces old result
+            kakebos.flush();
+            kakebos.save(Kakebo.from(upload, parsed));
             upload.markCompleted();
             if (props.deleteOriginalAfterParse()) {
                 upload.clearStorageKey();

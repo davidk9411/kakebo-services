@@ -16,7 +16,7 @@ public class PageController {
         return "index";
     }
 
-    @GetMapping("/paystubs/{id}")
+    @GetMapping("/kakebos/{id}")
     public String detail(@PathVariable UUID id, Model model) {
         model.addAttribute("id", id);
         return "detail";

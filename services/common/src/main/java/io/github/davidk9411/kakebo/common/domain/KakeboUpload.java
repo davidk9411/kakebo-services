@@ -13,8 +13,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "paystub_upload")
-public class PaystubUpload {
+@Table(name = "kakebo_upload")
+public class KakeboUpload {
 
     @Id
     private UUID id;
@@ -38,10 +38,10 @@ public class PaystubUpload {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected PaystubUpload() {
+    protected KakeboUpload() {
     }
 
-    public PaystubUpload(UUID id, String originalFilename, String storageKey) {
+    public KakeboUpload(UUID id, String originalFilename, String storageKey) {
         this.id = id;
         this.originalFilename = originalFilename;
         this.storageKey = storageKey;
