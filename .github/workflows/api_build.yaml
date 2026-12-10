@@ -35,3 +35,4 @@ on:
       - 'mvnw'
       - '.mvn/**'
       - '.github/workflows/api_build.yml'
+  workflow_dispatch:
