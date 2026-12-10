@@ -19,11 +19,11 @@
     <description>Parse NYS OSC paystub PDFs into itemized earnings, taxes and deductions</description>
 
     <modules>
-        <module>parser</module>
-        <module>common</module>
-        <module>api</module>
-        <module>worker</module>
-        <module>web</module>
+        <module>services/parser</module>
+        <module>services/common</module>
+        <module>services/api</module>
+        <module>services/worker</module>
+        <module>services/web</module>
     </modules>
 
     <properties>

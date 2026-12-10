@@ -8,16 +8,16 @@ ARG MODULE
 
 # Copy poms first so dependency downloads are cached between code changes.
 COPY pom.xml .
-COPY parser/pom.xml parser/
-COPY common/pom.xml common/
-COPY api/pom.xml api/
-COPY worker/pom.xml worker/
-COPY web/pom.xml web/
-RUN --mount=type=cache,target=/root/.m2 mvn -B -q -pl ${MODULE} -am dependency:go-offline || true
+COPY services/parser/pom.xml services/parser/
+COPY services/common/pom.xml services/common/
+COPY services/api/pom.xml services/api/
+COPY services/worker/pom.xml services/worker/
+COPY services/web/pom.xml services/web/
+RUN --mount=type=cache,target=/root/.m2 mvn -B -q -pl services/${MODULE} -am dependency:go-offline || true
 
 COPY . .
-RUN --mount=type=cache,target=/root/.m2 mvn -B -q -pl ${MODULE} -am package -DskipTests \
- && cp ${MODULE}/target/${MODULE}-*.jar /app.jar
+RUN --mount=type=cache,target=/root/.m2 mvn -B -q -pl services/${MODULE} -am package -DskipTests \
+ && cp services/${MODULE}/target/${MODULE}-*.jar /app.jar
 
 # ---- runtime stage ----
 FROM eclipse-temurin:25-jre

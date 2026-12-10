@@ -21,11 +21,23 @@ Browser ──▶ web (Spring MVC + Thymeleaf + JS, login required)
 
 | Module | What it does | Port |
 |---|---|---|
-| `parser` | Plain Java + PDFBox parser. No Spring, no network access | - |
-| `common` | JPA entities, Flyway migrations, S3/SQS clients | - |
-| `api` | REST API for upload, list, detail and delete. Runs Flyway migrations | 8081 |
-| `worker` | SQS long polling on a virtual thread, parses and stores results | 8082 (health only) |
-| `web` | Login, upload page and results page. Proxies `/api/**` to the API | 8080 |
+| `services/parser` | Plain Java + PDFBox parser. No Spring, no network access | - |
+| `services/common` | JPA entities, Flyway migrations, S3/SQS clients | - |
+| `services/api` | REST API for upload, list, detail and delete. Runs Flyway migrations | 8081 |
+| `services/worker` | SQS long polling on a virtual thread, parses and stores results | 8082 (health only) |
+| `services/web` | Login, upload page and results page. Proxies `/api/**` to the API | 8080 |
+
+Repository layout:
+
+```
+services/            application code (Maven modules)
+local/localstack/    LocalStack init script for local S3 and SQS
+Dockerfile           one image definition for api, worker and web
+docker-compose.yml   the whole stack for local runs
+pom.xml              Maven parent / aggregator
+```
+
+Infrastructure code (Terraform, Helm, GitHub Actions) will live next to `services/` at the top level.
 
 Stack: Java 25, Spring Boot 4.2, Maven, PostgreSQL 17, AWS SDK for Java v2, Apache PDFBox 3.
 
@@ -62,9 +74,9 @@ Start only the dependencies with `docker compose up -d postgres localstack`, bui
 
 ```bash
 export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_ENDPOINT_URL=http://localhost:4566
-java -jar api/target/api-0.1.0-SNAPSHOT.jar
-java -jar worker/target/worker-0.1.0-SNAPSHOT.jar
-APP_PASSWORD=choose-a-password java -jar web/target/web-0.1.0-SNAPSHOT.jar
+java -jar services/api/target/api-0.1.0-SNAPSHOT.jar
+java -jar services/worker/target/worker-0.1.0-SNAPSHOT.jar
+APP_PASSWORD=choose-a-password java -jar services/web/target/web-0.1.0-SNAPSHOT.jar
 ```
 
 ### Running tests
@@ -117,13 +129,13 @@ NYS-specific details it accounts for:
 Tests use a synthetic paystub generated in code (`FakePaystubPdf`). **The parser has not yet been checked against a real OSC paystub.** To tune it for your own stub, print the word positions locally and adjust the header lists or rules:
 
 ```bash
-./mvnw -q -pl parser compile exec:java \
+./mvnw -q -pl services/parser compile exec:java \
   -Dexec.mainClass=io.github.davidk9411.paystub.parser.LayoutDump \
   -Dexec.args="/path/to/my-stub.pdf"
 
 # or without a local JDK (the PDF folder is mounted read-only and is never uploaded anywhere)
 docker run --rm -v "$PWD":/src -v "$HOME/.m2":/root/.m2 -v /path/to/folder:/stubs:ro -w /src \
-  maven:3.9-eclipse-temurin-25 mvn -q -pl parser compile exec:java \
+  maven:3.9-eclipse-temurin-25 mvn -q -pl services/parser compile exec:java \
   -Dexec.mainClass=io.github.davidk9411.paystub.parser.LayoutDump -Dexec.args=/stubs/my-stub.pdf
 ```
 
