@@ -1,0 +1,37 @@
+name: build-api
+run-name: "Test & Build API"
+
+jobs:
+  check-bats-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm install -g bats
+      - run: bats -v
+
+on:
+  pull_request:
+    branches:
+      - 'main'
+    paths:
+      - 'services/parser/**'
+      - 'services/common/**'
+      - 'services/api/**'
+      - 'pom.xml'
+      - 'mvnw'
+      - '.mvn/**'
+      - '.github/workflows/api_build.yml'
+  push: 
+    branches:
+      - 'main'
+    paths:
+      - 'services/parser/**'
+      - 'services/common/**'
+      - 'services/api/**'
+      - 'pom.xml'
+      - 'mvnw'
+      - '.mvn/**'
+      - '.github/workflows/api_build.yml'
