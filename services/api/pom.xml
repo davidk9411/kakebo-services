@@ -7,6 +7,7 @@
         <groupId>io.github.davidk9411.paystub</groupId>
         <artifactId>paystub-analyzer</artifactId>
         <version>0.1.0-SNAPSHOT</version>
+        <relativePath>../../pom.xml</relativePath>
     </parent>
     <artifactId>api</artifactId>
     <description>REST API: accepts uploads, stores PDFs in S3, enqueues parse jobs, serves results</description>
