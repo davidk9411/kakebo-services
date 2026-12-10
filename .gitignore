@@ -8,3 +8,4 @@ target/
 *.pdf
 !**/src/test/resources/**/*.pdf
 samples/
+.env
