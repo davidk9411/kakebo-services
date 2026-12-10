@@ -32,8 +32,7 @@ Repository layout:
 ```
 services/            application code (Maven modules)
 local/localstack/    LocalStack init script for local S3 and SQS
-Dockerfile           one image definition for api, worker and web
-docker-compose.yml   the whole stack for local runs
+docker-compose.yml   local PostgreSQL and LocalStack
 pom.xml              Maven parent / aggregator
 ```
 
@@ -43,41 +42,27 @@ Stack: Java 25, Spring Boot 4.2, Maven, PostgreSQL 17, AWS SDK for Java v2, Apac
 
 ## Running locally
 
-Everything runs in Docker on your machine. No AWS account is needed: [LocalStack](https://github.com/localstack/localstack) emulates S3 and SQS in a container.
+No AWS account is needed: [LocalStack](https://github.com/localstack/localstack) emulates S3 and SQS in a container, and PostgreSQL runs in a container too. The three apps run on your machine for now.
 
-Requirements: Docker with Compose v2.
-
-```bash
-cp .env.example .env        # set APP_PASSWORD in .env (git-ignored)
-docker compose up --build
-```
-
-Open http://localhost:8080 and sign in as `david` with your `APP_PASSWORD`.
-
-What starts, in order:
-
-1. `postgres` and `localstack`. `local/localstack/init-aws.sh` creates the S3 bucket and the SQS queue with its DLQ.
-2. `api` once both are healthy. It runs the Flyway migrations.
-3. `worker` and `web` once the API reports ready.
-
-All three apps are built from the same multi-stage `Dockerfile` with `--build-arg MODULE=api|worker|web`. Useful commands:
+Requirements: Docker with Compose v2, and JDK 25.
 
 ```bash
-docker compose logs -f worker          # watch parse jobs
-docker compose up --build api          # rebuild one app after a code change
-docker compose down -v                 # stop and delete all local data
-```
+# 1) Start PostgreSQL and LocalStack.
+#    local/localstack/init-aws.sh creates the S3 bucket and the SQS queue with its DLQ.
+docker compose up -d
 
-### Running the apps from an IDE instead
+# 2) Build and test
+./mvnw verify
 
-Start only the dependencies with `docker compose up -d postgres localstack`, build with `./mvnw verify` (JDK 25), then run each app with:
-
-```bash
+# 3) Run the apps (three terminals, or from your IDE). Start the API first:
+#    it runs the Flyway migrations, and the worker only validates the schema.
 export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_ENDPOINT_URL=http://localhost:4566
 java -jar services/api/target/api-0.1.0-SNAPSHOT.jar
 java -jar services/worker/target/worker-0.1.0-SNAPSHOT.jar
 APP_PASSWORD=choose-a-password java -jar services/web/target/web-0.1.0-SNAPSHOT.jar
 ```
+
+Open http://localhost:8080 and sign in as `david` with your `APP_PASSWORD`. `docker compose down -v` stops the dependencies and deletes local data.
 
 ### Running tests
 
@@ -90,7 +75,7 @@ docker run --rm -v "$PWD":/src -v "$HOME/.m2":/root/.m2 -w /src \
 
 ### Configuration
 
-`docker-compose.yml` already sets these for the containers. The defaults below apply when you run an app outside Docker.
+The defaults match the local Docker Compose setup.
 
 | Variable | Used by | Default |
 |---|---|---|
@@ -151,17 +136,18 @@ The output contains personal data. Do not paste it into issues, pull requests or
 
 ## DevOps exercises
 
-The repository has the application code and a Docker Compose setup for local runs. These are the parts left to build by hand:
+The repository has the application code and a Docker Compose file for local dependencies. These are the parts left to build by hand:
 
-- [ ] Harden the `Dockerfile` (image scanning, distroless or `spring-boot:build-image`, layered jars)
-- [ ] GitHub Actions: `./mvnw verify` → build images → push to ECR (authenticate to AWS with OIDC)
+- [ ] GitHub Actions: build and test outside Docker with `./mvnw verify`, keep the jars as artifacts
+- [ ] A `Dockerfile` per app (`services/<app>/Dockerfile`) that copies the prebuilt jar onto a JRE 25 image as a non-root user, then add the apps to `docker-compose.yml`
+- [ ] Push images to ECR from Actions (authenticate to AWS with OIDC)
 - [ ] Terraform: VPC, EKS, RDS (PostgreSQL), S3 (public access blocked, lifecycle rule), SQS with DLQ, ECR, KMS
 - [ ] Least-privilege S3 and SQS access for api and worker through EKS Pod Identity
 - [ ] Helm charts and GitOps deployment with Argo CD
 - [ ] Autoscale the worker on SQS queue depth with KEDA
 - [ ] Ingress (ALB) with HTTPS, `COOKIE_SECURE=true`, and a NetworkPolicy restricting access to the API
 - [ ] Observability: Micrometer / OpenTelemetry → Prometheus and Grafana
-- [ ] Migration ordering in Kubernetes: Compose waits for the API before starting the worker, but Kubernetes does not. Run Flyway from an init container or a separate Job
+- [ ] Migration ordering: if the worker starts before the API, schema validation fails. Run Flyway from an init container or a separate Job
 
 ## Contributing workflow
 
