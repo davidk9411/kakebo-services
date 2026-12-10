@@ -67,7 +67,18 @@ java -jar worker/target/worker-0.1.0-SNAPSHOT.jar
 APP_PASSWORD=choose-a-password java -jar web/target/web-0.1.0-SNAPSHOT.jar
 ```
 
+### Running tests
+
+```bash
+./mvnw verify                                   # needs JDK 25
+# or without a local JDK:
+docker run --rm -v "$PWD":/src -v "$HOME/.m2":/root/.m2 -w /src \
+  maven:3.9-eclipse-temurin-25 mvn -B verify
+```
+
 ### Configuration
+
+`docker-compose.yml` already sets these for the containers. The defaults below apply when you run an app outside Docker.
 
 | Variable | Used by | Default |
 |---|---|---|
@@ -106,9 +117,14 @@ NYS-specific details it accounts for:
 Tests use a synthetic paystub generated in code (`FakePaystubPdf`). **The parser has not yet been checked against a real OSC paystub.** To tune it for your own stub, print the word positions locally and adjust the header lists or rules:
 
 ```bash
-./mvnw -q -pl parser exec:java \
+./mvnw -q -pl parser compile exec:java \
   -Dexec.mainClass=io.github.davidk9411.paystub.parser.LayoutDump \
   -Dexec.args="/path/to/my-stub.pdf"
+
+# or without a local JDK (the PDF folder is mounted read-only and is never uploaded anywhere)
+docker run --rm -v "$PWD":/src -v "$HOME/.m2":/root/.m2 -v /path/to/folder:/stubs:ro -w /src \
+  maven:3.9-eclipse-temurin-25 mvn -q -pl parser compile exec:java \
+  -Dexec.mainClass=io.github.davidk9411.paystub.parser.LayoutDump -Dexec.args=/stubs/my-stub.pdf
 ```
 
 The output contains personal data. Do not paste it into issues, pull requests or any external service.
@@ -123,7 +139,7 @@ The output contains personal data. Do not paste it into issues, pull requests or
 
 ## DevOps exercises
 
-This repository contains application code only. These are the parts left to build by hand:
+The repository has the application code and a Docker Compose setup for local runs. These are the parts left to build by hand:
 
 - [ ] Harden the `Dockerfile` (image scanning, distroless or `spring-boot:build-image`, layered jars)
 - [ ] GitHub Actions: `./mvnw verify` → build images → push to ECR (authenticate to AWS with OIDC)
@@ -134,3 +150,14 @@ This repository contains application code only. These are the parts left to buil
 - [ ] Ingress (ALB) with HTTPS, `COOKIE_SECURE=true`, and a NetworkPolicy restricting access to the API
 - [ ] Observability: Micrometer / OpenTelemetry → Prometheus and Grafana
 - [ ] Migration ordering in Kubernetes: Compose waits for the API before starting the worker, but Kubernetes does not. Run Flyway from an init container or a separate Job
+
+## Contributing workflow
+
+`main` is protected. Work on a `feature/<name>` or `bugfix/<name>` branch and merge through a pull request.
+
+```bash
+git switch -c feature/my-change
+# ... commit ...
+git push -u origin feature/my-change   # then open a pull request on GitHub
+```
+
