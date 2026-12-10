@@ -10,7 +10,7 @@ server:
 
 spring:
   application:
-    name: paystub-web
+    name: kakebo-web
   servlet:
     multipart:
       max-file-size: 5MB

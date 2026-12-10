@@ -1,0 +1,57 @@
+package io.github.davidk9411.kakebo.api;
+
+import io.github.davidk9411.kakebo.common.domain.Kakebo;
+import io.github.davidk9411.kakebo.common.domain.KakeboLineItem;
+import io.github.davidk9411.kakebo.common.domain.KakeboUpload;
+import io.github.davidk9411.kakebo.common.domain.Totals;
+import io.github.davidk9411.kakebo.common.domain.UploadStatus;
+import io.github.davidk9411.kakebo.parser.Category;
+import io.github.davidk9411.kakebo.parser.ItemCode;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+/** JSON shapes returned by the API. Entities are never serialized directly. */
+public final class KakeboDtos {
+
+    private KakeboDtos() {
+    }
+
+    public record UploadAccepted(UUID id, UploadStatus status) {
+    }
+
+    public record Summary(UUID id, String filename, UploadStatus status, String error, Instant uploadedAt,
+                          LocalDate payDate, BigDecimal grossPay, BigDecimal netPay) {
+
+        static Summary of(KakeboUpload u, Kakebo p) {
+            return new Summary(u.getId(), u.getOriginalFilename(), u.getStatus(), u.getErrorMessage(), u.getCreatedAt(),
+                    p == null ? null : p.getPayDate(),
+                    p == null ? null : p.getCurrent().gross(),
+                    p == null ? null : p.getCurrent().netPay());
+        }
+    }
+
+    public record Detail(UUID id, String filename, UploadStatus status, String error, Instant uploadedAt,
+                         Result result) {
+    }
+
+    public record Result(LocalDate payBeginDate, LocalDate payEndDate, LocalDate payDate,
+                         Totals current, Totals ytd, boolean validationOk, String validationMessage,
+                         List<Item> items) {
+
+        static Result of(Kakebo p) {
+            return new Result(p.getPayBeginDate(), p.getPayEndDate(), p.getPayDate(), p.getCurrent(), p.getYtd(),
+                    p.isValidationOk(), p.getValidationMessage(),
+                    p.getItems().stream().map(Item::of).toList());
+        }
+    }
+
+    public record Item(Category category, ItemCode code, String description, BigDecimal current, BigDecimal ytd) {
+        static Item of(KakeboLineItem i) {
+            return new Item(i.getCategory(), i.getCode(), i.getDescription(), i.getCurrentAmount(), i.getYtdAmount());
+        }
+    }
+}

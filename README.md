@@ -1,6 +1,6 @@
-# paystub-analyzer
+# kakebo
 
-Upload a New York State Office of the State Comptroller (NYS OSC) paystub PDF and get it itemized: gross pay, each tax, before-tax and after-tax deductions, net pay, and year-to-date totals.
+Kakebo is a personal finance app. Its first feature: upload a New York State Office of the State Comptroller (NYS OSC) paystub PDF and get it itemized: gross pay, each tax, before-tax and after-tax deductions, net pay, and year-to-date totals.
 
 This is a personal learning project. The app is split into an API, a background worker and a web front end so it can be containerized and deployed to AWS EKS while practicing modern DevOps.
 
@@ -36,7 +36,7 @@ docker-compose.yml   local PostgreSQL and LocalStack
 pom.xml              Maven parent / aggregator
 ```
 
-Infrastructure code (Terraform, Helm, GitHub Actions) will live next to `services/` at the top level.
+Infrastructure lives in separate repositories: `kakebo-infra` (Terraform) and `kakebo-gitops` (Kubernetes manifests for Argo CD).
 
 Stack: Java 25, Spring Boot 4.2, Maven, PostgreSQL 17, AWS SDK for Java v2, Apache PDFBox 3.
 
@@ -84,9 +84,9 @@ The defaults match the local Docker Compose setup.
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | api, worker | local compose values |
 | `AWS_REGION` | api, worker | `us-east-1` |
 | `AWS_ENDPOINT_URL` | api, worker | empty (real AWS). Locally `http://localhost:4566` |
-| `PAYSTUB_BUCKET` | api, worker | `paystub-uploads` |
-| `PAYSTUB_QUEUE_URL` | api, worker | LocalStack queue URL |
-| `PAYSTUB_KMS_KEY_ID` | api | empty uses SSE-S3; set it to use SSE-KMS |
+| `KAKEBO_BUCKET` | api, worker | `kakebo-uploads` |
+| `KAKEBO_QUEUE_URL` | api, worker | LocalStack queue URL |
+| `KAKEBO_KMS_KEY_ID` | api | empty uses SSE-S3; set it to use SSE-KMS |
 | `DELETE_ORIGINAL_AFTER_PARSE` | worker | `true` |
 | `API_BASE_URL` | web | `http://localhost:8081` |
 | `APP_USERNAME`, `APP_PASSWORD` | web | `david`, none (required) |
@@ -98,32 +98,32 @@ AWS credentials come from the SDK default provider chain: environment variables 
 
 | Method | Path | Description |
 |---|---|---|
-| `POST` | `/api/paystubs` | `multipart/form-data` field `file` (PDF, max 5 MB). Returns `202` with `{id, status}` |
-| `GET` | `/api/paystubs` | Summaries of the 100 most recent uploads |
-| `GET` | `/api/paystubs/{id}` | Status and parsed result (items, totals, validation) |
-| `DELETE` | `/api/paystubs/{id}` | Deletes the result and the original PDF |
+| `POST` | `/api/kakebos` | `multipart/form-data` field `file` (PDF, max 5 MB). Returns `202` with `{id, status}` |
+| `GET` | `/api/kakebos` | Summaries of the 100 most recent uploads |
+| `GET` | `/api/kakebos/{id}` | Status and parsed result (items, totals, validation) |
+| `DELETE` | `/api/kakebos/{id}` | Deletes the result and the original PDF |
 | `GET` | `/actuator/health/liveness`, `/readiness` | Kubernetes probes (all three apps) |
 
 ## Parser
 
-`NysOscPaystubParser` assumes a PeopleSoft-style pay advice. It looks for the section headers `HOURS AND EARNINGS`, `TAXES`, `BEFORE-TAX DEDUCTIONS`, `AFTER-TAX DEDUCTIONS` and `EMPLOYER PAID BENEFITS`, and splits side-by-side sections into columns by x position. Amounts are assigned to current or YTD by their position under the `Current` and `YTD` labels. It then reads the `TOTAL GROSS ... NET PAY` summary table and checks that gross − taxes − deductions = net pay.
+`NysOscKakeboParser` assumes a PeopleSoft-style pay advice. It looks for the section headers `HOURS AND EARNINGS`, `TAXES`, `BEFORE-TAX DEDUCTIONS`, `AFTER-TAX DEDUCTIONS` and `EMPLOYER PAID BENEFITS`, and splits side-by-side sections into columns by x position. Amounts are assigned to current or YTD by their position under the `Current` and `YTD` labels. It then reads the `TOTAL GROSS ... NET PAY` summary table and checks that gross − taxes − deductions = net pay.
 
 NYS-specific details it accounts for:
 
 - 414(h) retirement contributions (ERS/TRS Tier 6) are pre-tax for federal tax but taxable for New York State, so federal taxable gross is shown separately.
 - NYSHIP health insurance, NYS Deferred Compensation (457), Flex Spending and union dues are classified as deductions.
 
-Tests use a synthetic paystub generated in code (`FakePaystubPdf`). **The parser has not yet been checked against a real OSC paystub.** To tune it for your own stub, print the word positions locally and adjust the header lists or rules:
+Tests use a synthetic paystub generated in code (`FakeKakeboPdf`). **The parser has not yet been checked against a real OSC paystub.** To tune it for your own stub, print the word positions locally and adjust the header lists or rules:
 
 ```bash
 ./mvnw -q -pl services/parser compile exec:java \
-  -Dexec.mainClass=io.github.davidk9411.paystub.parser.LayoutDump \
+  -Dexec.mainClass=io.github.davidk9411.kakebo.parser.LayoutDump \
   -Dexec.args="/path/to/my-stub.pdf"
 
 # or without a local JDK (the PDF folder is mounted read-only and is never uploaded anywhere)
 docker run --rm -v "$PWD":/src -v "$HOME/.m2":/root/.m2 -v /path/to/folder:/stubs:ro -w /src \
   maven:3.9-eclipse-temurin-25 mvn -q -pl services/parser compile exec:java \
-  -Dexec.mainClass=io.github.davidk9411.paystub.parser.LayoutDump -Dexec.args=/stubs/my-stub.pdf
+  -Dexec.mainClass=io.github.davidk9411.kakebo.parser.LayoutDump -Dexec.args=/stubs/my-stub.pdf
 ```
 
 The output contains personal data. Do not paste it into issues, pull requests or any external service.

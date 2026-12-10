@@ -6,19 +6,21 @@
 # The api, worker and web apps run outside Docker for now (see README).
 # They will be added here once each app has its own Dockerfile.
 
+name: kakebo   # container and volume names: kakebo-postgres-1, ...
+
 services:
   postgres:
     image: postgres:17
     environment:
-      POSTGRES_DB: paystub
-      POSTGRES_USER: paystub
-      POSTGRES_PASSWORD: paystub
+      POSTGRES_DB: kakebo
+      POSTGRES_USER: kakebo
+      POSTGRES_PASSWORD: kakebo
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U paystub"]
+      test: ["CMD-SHELL", "pg_isready -U kakebo"]
       interval: 5s
       retries: 10
 
@@ -33,7 +35,7 @@ services:
       - ./local/localstack/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh:ro
     healthcheck:
       # healthy only after init-aws.sh has created the bucket and queues
-      test: ["CMD-SHELL", "awslocal sqs get-queue-url --queue-name paystub-parse-jobs >/dev/null 2>&1"]
+      test: ["CMD-SHELL", "awslocal sqs get-queue-url --queue-name kakebo-parse-jobs >/dev/null 2>&1"]
       interval: 5s
       retries: 30
 

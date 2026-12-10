@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
-    <title>Paystub Analyzer</title>
+    <title>Kakebo</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body data-page="index">
 <header>
-    <a href="/" class="brand">Paystub Analyzer</a>
+    <a href="/" class="brand">Kakebo</a>
     <form method="post" th:action="@{/logout}"><button type="submit" class="link">로그아웃</button></form>
 </header>
 <main>
@@ -30,7 +30,7 @@
             <thead>
             <tr><th>지급일</th><th>파일</th><th>상태</th><th class="num">총급여</th><th class="num">실수령액</th></tr>
             </thead>
-            <tbody id="paystub-rows"><tr><td colspan="5" class="muted">불러오는 중…</td></tr></tbody>
+            <tbody id="kakebo-rows"><tr><td colspan="5" class="muted">불러오는 중…</td></tr></tbody>
         </table>
     </section>
 </main>

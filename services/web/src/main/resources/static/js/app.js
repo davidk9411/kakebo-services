@@ -69,16 +69,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // ---------- list page ----------
 
 async function loadList() {
-  const rows = document.getElementById('paystub-rows');
+  const rows = document.getElementById('kakebo-rows');
   try {
-    const items = await api('/api/paystubs');
+    const items = await api('/api/kakebos');
     rows.replaceChildren();
     if (items.length === 0) {
       rows.append(el('tr', {}, el('td', { colspan: '5', class: 'muted' }, '아직 업로드한 명세서가 없습니다.')));
       return items;
     }
     for (const p of items) {
-      const link = el('a', { href: `/paystubs/${p.id}` }, p.payDate ?? '(날짜 없음)');
+      const link = el('a', { href: `/kakebos/${p.id}` }, p.payDate ?? '(날짜 없음)');
       rows.append(el('tr', {},
         el('td', {}, link),
         el('td', {}, p.filename),
@@ -95,7 +95,7 @@ async function loadList() {
 
 async function waitForResult(id, statusEl) {
   for (let i = 0; i < 60; i++) {
-    const detail = await api(`/api/paystubs/${id}`);
+    const detail = await api(`/api/kakebos/${id}`);
     statusEl.textContent = `상태: ${STATUS_LABEL[detail.status] ?? detail.status}`;
     if (detail.status === 'COMPLETED' || detail.status === 'FAILED') return detail;
     await sleep(2000);
@@ -119,11 +119,11 @@ function initIndex() {
     form.querySelector('button').disabled = true;
     status.textContent = '업로드 중…';
     try {
-      const accepted = await api('/api/paystubs', { method: 'POST', body });
+      const accepted = await api('/api/kakebos', { method: 'POST', body });
       await loadList();
       const result = await waitForResult(accepted.id, status);
       await loadList();
-      if (result?.status === 'COMPLETED') window.location.href = `/paystubs/${accepted.id}`;
+      if (result?.status === 'COMPLETED') window.location.href = `/kakebos/${accepted.id}`;
       else if (result?.status === 'FAILED') status.textContent = `실패: ${result.error ?? '알 수 없는 오류'}`;
       else status.textContent = '처리가 오래 걸리고 있습니다. 잠시 후 목록을 새로고침해 주세요.';
     } catch (e) {
@@ -169,7 +169,7 @@ async function initDetail() {
   const statusEl = document.getElementById('status');
   let detail;
   try {
-    detail = await api(`/api/paystubs/${id}`);
+    detail = await api(`/api/kakebos/${id}`);
     if (detail.status === 'UPLOADED' || detail.status === 'PROCESSING') {
       detail = (await waitForResult(id, statusEl)) ?? detail;
     }
@@ -211,7 +211,7 @@ async function initDetail() {
   document.getElementById('delete').addEventListener('click', async () => {
     if (!window.confirm('이 명세서와 파싱 결과를 삭제할까요? 되돌릴 수 없습니다.')) return;
     try {
-      await api(`/api/paystubs/${id}`, { method: 'DELETE' });
+      await api(`/api/kakebos/${id}`, { method: 'DELETE' });
       window.location.href = '/';
     } catch (e) {
       statusEl.textContent = e.message;

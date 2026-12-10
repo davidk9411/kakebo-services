@@ -1,5 +1,5 @@
 -- Uploaded files and their processing state.
-CREATE TABLE paystub_upload (
+CREATE TABLE kakebo_upload (
     id                UUID PRIMARY KEY,
     original_filename VARCHAR(255) NOT NULL,
     storage_key       VARCHAR(512),          -- S3 object key; NULL once the original PDF is deleted
@@ -8,12 +8,12 @@ CREATE TABLE paystub_upload (
     created_at        TIMESTAMPTZ  NOT NULL,
     updated_at        TIMESTAMPTZ  NOT NULL
 );
-CREATE INDEX idx_paystub_upload_created_at ON paystub_upload (created_at DESC);
+CREATE INDEX idx_kakebo_upload_created_at ON kakebo_upload (created_at DESC);
 
 -- One parsed paystub per upload. Amounts only; no names, SSNs or account numbers.
-CREATE TABLE paystub (
+CREATE TABLE kakebo (
     id                          UUID PRIMARY KEY,
-    upload_id                   UUID NOT NULL UNIQUE REFERENCES paystub_upload (id) ON DELETE CASCADE,
+    upload_id                   UUID NOT NULL UNIQUE REFERENCES kakebo_upload (id) ON DELETE CASCADE,
     pay_begin_date              DATE,
     pay_end_date                DATE,
     pay_date                    DATE,
@@ -31,11 +31,11 @@ CREATE TABLE paystub (
     validation_message          VARCHAR(1000),
     created_at                  TIMESTAMPTZ NOT NULL
 );
-CREATE INDEX idx_paystub_pay_date ON paystub (pay_date DESC);
+CREATE INDEX idx_kakebo_pay_date ON kakebo (pay_date DESC);
 
-CREATE TABLE paystub_line_item (
+CREATE TABLE kakebo_line_item (
     id             BIGSERIAL PRIMARY KEY,
-    paystub_id     UUID NOT NULL REFERENCES paystub (id) ON DELETE CASCADE,
+    kakebo_id     UUID NOT NULL REFERENCES kakebo (id) ON DELETE CASCADE,
     sort_order     INT NOT NULL,
     category       VARCHAR(30)  NOT NULL,
     code           VARCHAR(40)  NOT NULL,
@@ -43,4 +43,4 @@ CREATE TABLE paystub_line_item (
     current_amount NUMERIC(12, 2) NOT NULL,
     ytd_amount     NUMERIC(12, 2) NOT NULL
 );
-CREATE INDEX idx_line_item_paystub ON paystub_line_item (paystub_id);
+CREATE INDEX idx_line_item_kakebo ON kakebo_line_item (kakebo_id);
