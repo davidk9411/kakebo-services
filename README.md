@@ -57,10 +57,12 @@ docker compose up -d
 # 3) Run the apps (three terminals, or from your IDE). Start the API first:
 #    it runs the Flyway migrations, and the worker only validates the schema.
 export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_ENDPOINT_URL=http://localhost:4566
-java -jar services/api/target/api-0.1.0-SNAPSHOT.jar
-java -jar services/worker/target/worker-0.1.0-SNAPSHOT.jar
-APP_PASSWORD=choose-a-password java -jar services/web/target/web-0.1.0-SNAPSHOT.jar
+java -jar dist/api-0.1.0-SNAPSHOT.jar
+java -jar dist/worker-0.1.0-SNAPSHOT.jar
+APP_PASSWORD=choose-a-password java -jar dist/web-0.1.0-SNAPSHOT.jar
 ```
+
+The build writes the executable jars of the three apps to `dist/` (git-ignored; `./mvnw clean` removes it). Library modules (`parser`, `common`) stay in their own `target/` folders and are bundled inside the app jars.
 
 Open http://localhost:8080 and sign in as `david` with your `APP_PASSWORD`. `docker compose down -v` stops the dependencies and deletes local data.
 
@@ -138,8 +140,8 @@ The output contains personal data. Do not paste it into issues, pull requests or
 
 The repository has the application code and a Docker Compose file for local dependencies. These are the parts left to build by hand:
 
-- [ ] GitHub Actions: build and test outside Docker with `./mvnw verify`, keep the jars as artifacts
-- [ ] A `Dockerfile` per app (`services/<app>/Dockerfile`) that copies the prebuilt jar onto a JRE 25 image as a non-root user, then add the apps to `docker-compose.yml`
+- [ ] GitHub Actions: build and test outside Docker with `./mvnw verify`, upload `dist/` as an artifact
+- [ ] A `Dockerfile` per app (`services/<app>/Dockerfile`) that copies the prebuilt jar from `dist/` onto a JRE 25 image as a non-root user, then add the apps to `docker-compose.yml`
 - [ ] Push images to ECR from Actions (authenticate to AWS with OIDC)
 - [ ] Terraform: VPC, EKS, RDS (PostgreSQL), S3 (public access blocked, lifecycle rule), SQS with DLQ, ECR, KMS
 - [ ] Least-privilege S3 and SQS access for api and worker through EKS Pod Identity
