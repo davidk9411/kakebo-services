@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>로그인 · Paystub Analyzer</title>
+    <title>로그인 · Kakebo</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body>
 <main class="narrow">
-    <h1>Paystub Analyzer</h1>
+    <h1>Kakebo</h1>
     <p class="notice" th:if="${param.error}">아이디 또는 비밀번호가 맞지 않습니다.</p>
     <p class="notice" th:if="${param.logout}">로그아웃되었습니다.</p>
     <form method="post" th:action="@{/login}" class="card">

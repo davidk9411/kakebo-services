@@ -1,6 +1,6 @@
-# paystub-analyzer
+# kakebo
 
-Upload a New York State Office of the State Comptroller (NYS OSC) paystub PDF and get it itemized: gross pay, each tax, before-tax and after-tax deductions, net pay, and year-to-date totals.
+Kakebo is a personal finance app. Its first feature: upload a New York State Office of the State Comptroller (NYS OSC) paystub PDF and get it itemized: gross pay, each tax, before-tax and after-tax deductions, net pay, and year-to-date totals.
 
 This is a personal learning project. The app is split into an API, a background worker and a web front end so it can be containerized and deployed to AWS EKS while practicing modern DevOps.
 
@@ -36,7 +36,7 @@ docker-compose.yml   local PostgreSQL and LocalStack
 pom.xml              Maven parent / aggregator
 ```
 
-Infrastructure code (Terraform, Helm, GitHub Actions) will live next to `services/` at the top level.
+Infrastructure lives in separate repositories: `kakebo-infra` (Terraform) and `kakebo-gitops` (Kubernetes manifests for Argo CD).
 
 Stack: Java 25, Spring Boot 4.2, Maven, PostgreSQL 17, AWS SDK for Java v2, Apache PDFBox 3.
 
@@ -84,9 +84,9 @@ The defaults match the local Docker Compose setup.
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | api, worker | local compose values |
 | `AWS_REGION` | api, worker | `us-east-1` |
 | `AWS_ENDPOINT_URL` | api, worker | empty (real AWS). Locally `http://localhost:4566` |
-| `PAYSTUB_BUCKET` | api, worker | `paystub-uploads` |
-| `PAYSTUB_QUEUE_URL` | api, worker | LocalStack queue URL |
-| `PAYSTUB_KMS_KEY_ID` | api | empty uses SSE-S3; set it to use SSE-KMS |
+| `KAKEBO_BUCKET` | api, worker | `kakebo-uploads` |
+| `KAKEBO_QUEUE_URL` | api, worker | LocalStack queue URL |
+| `KAKEBO_KMS_KEY_ID` | api | empty uses SSE-S3; set it to use SSE-KMS |
 | `DELETE_ORIGINAL_AFTER_PARSE` | worker | `true` |
 | `API_BASE_URL` | web | `http://localhost:8081` |
 | `APP_USERNAME`, `APP_PASSWORD` | web | `david`, none (required) |
@@ -117,13 +117,13 @@ Tests use a synthetic paystub generated in code (`FakePaystubPdf`). **The parser
 
 ```bash
 ./mvnw -q -pl services/parser compile exec:java \
-  -Dexec.mainClass=io.github.davidk9411.paystub.parser.LayoutDump \
+  -Dexec.mainClass=io.github.davidk9411.kakebo.parser.LayoutDump \
   -Dexec.args="/path/to/my-stub.pdf"
 
 # or without a local JDK (the PDF folder is mounted read-only and is never uploaded anywhere)
 docker run --rm -v "$PWD":/src -v "$HOME/.m2":/root/.m2 -v /path/to/folder:/stubs:ro -w /src \
   maven:3.9-eclipse-temurin-25 mvn -q -pl services/parser compile exec:java \
-  -Dexec.mainClass=io.github.davidk9411.paystub.parser.LayoutDump -Dexec.args=/stubs/my-stub.pdf
+  -Dexec.mainClass=io.github.davidk9411.kakebo.parser.LayoutDump -Dexec.args=/stubs/my-stub.pdf
 ```
 
 The output contains personal data. Do not paste it into issues, pull requests or any external service.

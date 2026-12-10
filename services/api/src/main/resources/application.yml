@@ -6,11 +6,11 @@ server:
 
 spring:
   application:
-    name: paystub-api
+    name: kakebo-api
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/paystub}
-    username: ${DB_USERNAME:paystub}
-    password: ${DB_PASSWORD:paystub}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/kakebo}
+    username: ${DB_USERNAME:kakebo}
+    password: ${DB_PASSWORD:kakebo}
   jpa:
     open-in-view: false
     hibernate:
@@ -26,9 +26,9 @@ app:
   aws:
     region: ${AWS_REGION:us-east-1}
     endpoint: ${AWS_ENDPOINT_URL:}         # LocalStack locally, empty on AWS
-    bucket: ${PAYSTUB_BUCKET:paystub-uploads}
-    queue-url: ${PAYSTUB_QUEUE_URL:http://localhost:4566/000000000000/paystub-parse-jobs}
-    kms-key-id: ${PAYSTUB_KMS_KEY_ID:}
+    bucket: ${KAKEBO_BUCKET:kakebo-uploads}
+    queue-url: ${KAKEBO_QUEUE_URL:http://localhost:4566/000000000000/kakebo-parse-jobs}
+    kms-key-id: ${KAKEBO_KMS_KEY_ID:}
 
 management:
   endpoints:

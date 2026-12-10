@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
-    <title>명세서 상세 · Paystub Analyzer</title>
+    <title>명세서 상세 · Kakebo</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body data-page="detail" th:attr="data-id=${id}">
 <header>
-    <a href="/" class="brand">Paystub Analyzer</a>
+    <a href="/" class="brand">Kakebo</a>
     <form method="post" th:action="@{/logout}"><button type="submit" class="link">로그아웃</button></form>
 </header>
 <main>
